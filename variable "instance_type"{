@@ -1,0 +1,14 @@
+variable "instance_type"{
+    type =map(sting)
+    default={
+        "web1" = "t2.micro"
+        "web2" = "t2.medium"
+    }
+}
+resource "aws_instance" "test"{
+    for_each = var.instance_type
+    instance_type = each.value
+tags ={
+    "name" = each.key 
+}
+}

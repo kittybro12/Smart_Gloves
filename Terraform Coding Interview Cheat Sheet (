@@ -1,0 +1,176 @@
+Terraform Coding Interview Cheat Sheet (4+ Years)
+
+Provider
+
+    provider "aws" {
+      region = var.aws_region
+    }
+    variable "aws_region" {
+      type = string
+      default = "ap-south-1"
+    }
+
+Variables
+
+    variable "ami" { type = string }
+    variable "instance_type" { type = string }
+    variable "instance_count" { type = number default = 2 }
+    variable "enabled" { type = bool default = true }
+    variable "ports" { type = list(number) }
+    variable "tags" { type = map(string) }
+
+Basic EC2
+
+    resource "aws_instance" "web" {
+      ami = var.ami
+      instance_type = var.instance_type
+      tags = { Name = "web-server" }
+    }
+
+Outputs
+
+Single:
+
+    output "instance_id" { value = aws_instance.web.id }
+    output "public_ip" { value = aws_instance.web.public_ip }
+
+Count:
+
+    output "instance_ids" { value = aws_instance.web[*].id }
+
+For_each:
+
+    output "public_ips" {
+      value = {
+        for name, instance in aws_instance.server :
+        name => instance.public_ip
+      }
+    }
+
+Count
+
+    count = 3
+    Name = "web-${count.index + 1}"
+
+Access:
+
+    aws_instance.web[0].id
+    aws_instance.web[1].public_ip
+
+Conditional Count
+
+    count = var.enabled ? 1 : 0
+
+for_each
+
+    for_each = var.instances
+    instance_type = each.value
+    Name = each.key
+
+Nested Object
+
+    ami = each.value.ami
+    instance_type = each.value.instance_type
+
+Locals
+
+    locals {
+      instance_name = "${var.environment}-web"
+    }
+    Name = local.instance_name
+
+Dynamic Block
+
+    dynamic "ingress" {
+      for_each = var.ports
+      content {
+        from_port = ingress.value
+        to_port = ingress.value
+        protocol = "tcp"
+        cidr_blocks = ["0.0.0.0/0"]
+      }
+    }
+
+Lifecycle
+
+    lifecycle {
+      create_before_destroy = true
+      ignore_changes = [tags]
+    }
+
+depends_on
+
+    depends_on = [aws_security_group.web]
+
+Module
+
+    module "ec2" {
+      source = "./modules/ec2"
+      ami = var.ami
+      instance_type = var.instance_type
+      name = var.name
+    }
+
+Splat
+
+    aws_instance.web[*].id
+    aws_instance.web[*].public_ip
+
+For Expressions
+
+    [for i in aws_instance.web : i.public_ip]
+
+    {
+      for name, instance in aws_instance.server :
+      name => instance.public_ip
+    }
+
+Commands
+
+    terraform init
+    terraform fmt
+    terraform validate
+    terraform plan
+    terraform apply
+    terraform destroy
+
+    terraform state list
+    terraform state show RESOURCE
+    terraform state rm RESOURCE
+    terraform state mv OLD NEW
+
+    terraform import aws_instance.web i-xxxxxxxx
+    terraform apply -replace="aws_instance.web"
+
+Common Mistakes
+
+-   each.value (not each.values)
+-   local.instance_name (not locals.instance_name)
+-   ignore_changes (not ignore_change)
+-   create_before_destroy (not destroybeforecreate)
+-   count = length(var.list)
+-   each.value.ami (not each.value)
+
+count vs for_each
+
+-   count → index based (count.index)
+-   for_each → key based (each.key / each.value)
+-   count: identical resources
+-   for_each: uniquely named resources
+
+High Frequency Topics
+
+-   count vs for_each
+-   locals
+-   dynamic blocks
+-   lifecycle
+-   depends_on
+-   modules
+-   outputs
+-   state commands
+-   import
+-   apply -replace
+-   remote backend
+-   workspaces
+-   data sources
+-   provider aliases
